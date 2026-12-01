@@ -1,6 +1,6 @@
-# ADS-B on the LilyGO T3-S3 and T-Echo
+# ADS-B on the LilyGO T3-S3, T-Echo and Heltec WiFi LoRa 32 V3
 
-Tired of waiting for LoRa messages? You are in the right place: this firmware turns the **LilyGO T3-S3** with an OLED and the **original LilyGO T-Echo** with an e-paper display into pocket aircraft receivers. Both use an unmodified SX1262 radio (no hardware modifications needed). Connect an antenna to the LoRa antenna connector (even the stock antenna works) and power the board by USB or battery. It listens on 1090 MHz for the ADS-B messages in which aircraft broadcast their identity, position and movement. The display shows the flight's callsign or the aircraft's six-character address in large type. As reports arrive, the board fills in altitude, speed, direction and coordinates. The sampler, decoder and flight display logic are written in C. You can retrieve the recordings over USB after an outing. Note: **the technical details used in order to turn the SX1262 into an ADSB receiver are quite interesting, check them later**.
+Tired of waiting for LoRa messages? You are in the right place: this firmware turns the **LilyGO T3-S3** and **Heltec WiFi LoRa 32 V3** with OLEDs and the **original LilyGO T-Echo** with an e-paper display into pocket aircraft receivers. All three use an unmodified SX1262 radio (no hardware modifications needed). Connect an antenna to the LoRa antenna connector (even the stock antenna works) and power the board by USB or battery. It listens on 1090 MHz for the ADS-B messages in which aircraft broadcast their identity, position and movement. The display shows the flight's callsign or the aircraft's six-character address in large type. As reports arrive, the board fills in altitude, speed, direction and coordinates. The sampler, decoder and flight display logic are written in C. You can retrieve the recordings over USB after an outing. Note: **the technical details used in order to turn the SX1262 into an ADSB receiver are quite interesting, check them later**.
 
 <img src="docs/receivers-outdoors.jpg" width="560" alt="Two handheld receivers outdoors. The T-Echo's e-paper screen shows flight RYR9JW and the T3-S3's OLED shows aircraft 4BAA79.">
 
@@ -47,7 +47,9 @@ When replacing other firmware, the installer first reads all 4 MB of flash into 
 
 On the T-Echo, an attenuated coax test at 880 MHz recovered the callsign `LAB123` in four of eight transmissions. A second run recovered seven of nine messages. The T-Echo combined the even and odd reports and showed **45.24999° N, 9.75003° E**, **12,500 ft** and **240 kt** on the flight card. At 1090 MHz the board recovered the exact 112-bit private TEST word once in eight transmissions at the stronger setting. That capture peaked at −54.5 dBm over a −84.5 dBm floor. The T3-S3 has also received aircraft outdoors. The T-Echo's outdoor range is still unmeasured. [Five T-Echo recordings used in the replay test](host/fixtures/techo-bench.tsv.gz)
 
-**SX127x boards are incompatible**, including the T3-S3 SX1276 and SX1278 variants and older LoRa32 boards fitted with those chips. The sampler runs code inside the SX1262 itself. An SX127x has different registers and cannot run that code, even when connected to the same ESP32-S3. Other manufacturers' SX1262 boards are untested and may need changes to the SPI pins, oscillator, antenna switch or display driver. [LilyGO board variants](https://github.com/Xinyuan-LilyGO/LilyGo-LoRa-Series)
+**Heltec WiFi LoRa 32 V3 (863–928 MHz).** The 8 MB board uses internal RAM for 32 fresh captures and 12 deferred attempts. It has received ADS-B messages outdoors. [Build for the Heltec](#heltec-wifi-lora-32-v3) · [V3 pinout](https://github.com/espressif/arduino-esp32/blob/master/variants/heltec_wifi_lora_32_V3/pins_arduino.h)
+
+**SX127x boards are incompatible**, including the T3-S3 SX1276 and SX1278 variants and older LoRa32 boards fitted with those chips. The sampler runs code inside the SX1262 itself. An SX127x has different registers and cannot run that code, even when connected to the same ESP32-S3. Other SX1262 boards may need changes to the SPI pins, oscillator, antenna switch or display driver. [LilyGO board variants](https://github.com/Xinyuan-LilyGO/LilyGo-LoRa-Series)
 
 ## How it receives a packet
 
@@ -125,9 +127,23 @@ If the console says `waiting for download`, tap **RESET** with BOOT released. Th
 
 For **later updates** to this receiver, run the build and flash commands only. They preserve the journal and saved frequency. To **restore the previous firmware**, enter the ROM loader and run `python -m esptool --chip esp32s3 -p "$PORT" write_flash 0 "$BACKUP"` with the verified backup file, then tap RESET.
 
+### Heltec WiFi LoRa 32 V3
+
+Use the same ESP-IDF v5.1.1 environment as the T3-S3. Set `PORT` to the CP2102 serial port. If backing up the factory firmware, use `0x800000` (8 MB) as the `read_flash` size in the [backup instructions](#first-installation-over-micropython-freakwan-or-another-firmware).
+
+```sh
+PORT=/dev/ttyUSB0
+idf.py -B build-heltec-v3 -DADSB_BOARD=heltec-v3 build
+# First installation only: erase the packet journal. Skip this on updates.
+python -m esptool --chip esp32s3 -p "$PORT" erase_region 0x100000 0xf0000
+idf.py -B build-heltec-v3 -p "$PORT" flash monitor
+```
+
+The console runs at 115200 baud. If automatic reset fails, hold **PRG**, tap **RST**, then release **PRG** to enter the loader.
+
 ## Use the receiver
 
-| On the aircraft display | T3-S3 BOOT or T-Echo user button |
+| On the aircraft display | T3-S3 BOOT, Heltec PRG or T-Echo user button |
 | --- | --- |
 | Browse the last 64 packet cards | Tap once per older packet |
 | Return to live reception | Hold for 0.8 seconds |

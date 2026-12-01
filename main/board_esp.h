@@ -1,0 +1,14 @@
+/* ESP32-S3 board wiring. The SX1262 TCXO setting is the DIO3 voltage code. */
+#ifndef ADSB_BOARD_ESP_H
+#define ADSB_BOARD_ESP_H
+
+#ifdef HELTEC_V3
+enum { RADIO_CS=8, RADIO_CLK=9, RADIO_MISO=11, RADIO_MOSI=10,
+       RADIO_RESET=12, RADIO_BUSY=13, RADIO_TCXO=2, /* 1.8 V */
+       OLED_SDA=17, OLED_SCL=18, OLED_RESET=21, VEXT=36, QUEUE_DEPTH=32 };
+#else /* LilyGO T3-S3 */
+enum { RADIO_CS=7, RADIO_CLK=5, RADIO_MISO=3, RADIO_MOSI=6,
+       RADIO_RESET=8, RADIO_BUSY=34, RADIO_TCXO=1, /* 1.7 V */
+       OLED_SDA=18, OLED_SCL=17, QUEUE_DEPTH=96 };
+#endif
+#endif

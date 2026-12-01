@@ -4,3 +4,6 @@ endif()
 idf_component_register(SRCS app.c radio.c radio_esp.c sampler.c decoder.c display.c history.c cpr.c storage.c observation.c tuning.c "${assets}"
     INCLUDE_DIRS "."
     PRIV_REQUIRES driver esp_timer esp_psram spiffs json nvs_flash)
+if(ADSB_BOARD STREQUAL "heltec-v3")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE HELTEC_V3=1 MAX_PENDING=12)
+endif()

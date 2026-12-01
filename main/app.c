@@ -1,10 +1,11 @@
-/* LilyGO T3-S3 / SX1262 passive Mode S receiver.
+/* ESP32-S3 / SX1262 passive Mode S receiver.
  *
  * Core 0 owns the radio. It polls for a finished capture, copies it, and
  * rearms. Core 1 runs the decoder. Neither side shares a mutable waveform:
  * FreeRTOS copies each Capture into the queue. The third, low-priority task
  * owns the screen, button, flash and USB. It can sleep through every bit. */
 #include "receiver.h"
+#include "board_esp.h"
 #include "radio.h"
 #include "display.h"
 #include "storage.h"
@@ -24,7 +25,7 @@
 #include <string.h>
 #include <unistd.h>
 
-enum { QUEUE_DEPTH=96, UNCHECKED=8, BOOT_BUTTON=0 };
+enum { UNCHECKED=8, BOOT_BUTTON=0 };
 /* Advances only when both the fresh queue and the deferred passes are idle. */
 static atomic_uint idle_polls;
 static QueueHandle_t captures, results;
@@ -387,6 +388,12 @@ static void field_task(void *unused) {
 }
 
 void app_main(void) {
+#ifdef HELTEC_V3
+    gpio_config_t power={.pin_bit_mask=1ULL<<VEXT,.mode=GPIO_MODE_OUTPUT};
+    ESP_ERROR_CHECK(gpio_config(&power));
+    ESP_ERROR_CHECK(gpio_set_level(VEXT,0)); /* Active-low peripheral supply. */
+    vTaskDelay(pdMS_TO_TICKS(50));
+#endif
     boot_id=esp_random();
     load_dial();
     /* The decoder's trellis workspace needs one large internal block. Take
